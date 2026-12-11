@@ -76,6 +76,71 @@ function readApiError(body: unknown): string | null {
     : null
 }
 
+const INLINE_PATTERN = /(\*\*[^*]+\*\*|`[^`]+`)/g
+const LIST_ITEM_PATTERN = /^\s*(?:[-*]|\d+\.)\s+/
+
+/** Renders the small markdown subset the assistant is allowed to use. */
+function renderInline(text: string) {
+  return text.split(INLINE_PATTERN).map((part, index) => {
+    if (part.startsWith("**") && part.endsWith("**") && part.length > 4) {
+      return (
+        <strong key={index} className="font-semibold">
+          {part.slice(2, -2)}
+        </strong>
+      )
+    }
+
+    if (part.startsWith("`") && part.endsWith("`") && part.length > 2) {
+      return (
+        <code
+          key={index}
+          className="rounded bg-white/80 px-1 py-0.5 font-mono text-[0.8em] text-navy"
+        >
+          {part.slice(1, -1)}
+        </code>
+      )
+    }
+
+    return <span key={index}>{part}</span>
+  })
+}
+
+function RichText({ text }: { text: string }) {
+  const blocks = text.split(/\n{2,}/).filter((block) => block.trim().length > 0)
+
+  return (
+    <div className="space-y-2">
+      {blocks.map((block, blockIndex) => {
+        const lines = block.split("\n").filter((line) => line.trim().length > 0)
+        const isList =
+          lines.length > 0 &&
+          lines.every((line) => LIST_ITEM_PATTERN.test(line))
+
+        if (isList) {
+          return (
+            <ul
+              key={blockIndex}
+              className="list-disc space-y-1 pl-5 marker:text-blue"
+            >
+              {lines.map((line, lineIndex) => (
+                <li key={lineIndex}>
+                  {renderInline(line.replace(LIST_ITEM_PATTERN, ""))}
+                </li>
+              ))}
+            </ul>
+          )
+        }
+
+        return (
+          <p key={blockIndex} className="whitespace-pre-wrap">
+            {renderInline(block)}
+          </p>
+        )
+      })}
+    </div>
+  )
+}
+
 export function QuestionsChat() {
   const [messages, setMessages] = useState<ChatMessage[]>([])
   const [input, setInput] = useState("")
@@ -263,13 +328,17 @@ export function QuestionsChat() {
                 className={
                   message.role === "user"
                     ? "max-w-[85%] rounded-2xl rounded-tr-md bg-navy px-4 py-3 text-sm leading-6 whitespace-pre-wrap text-white sm:max-w-[75%]"
-                    : "max-w-[85%] rounded-2xl rounded-tl-md bg-cloud px-4 py-3 text-sm leading-6 whitespace-pre-wrap text-navy sm:max-w-[75%]"
+                    : "max-w-[85%] rounded-2xl rounded-tl-md bg-cloud px-4 py-3 text-sm leading-6 text-navy sm:max-w-[75%]"
                 }
               >
                 <span className="sr-only">
                   {message.role === "user" ? "You said: " : "Rail Buddy said: "}
                 </span>
-                {message.content}
+                {message.role === "user" ? (
+                  message.content
+                ) : (
+                  <RichText text={message.content} />
+                )}
               </div>
             </div>
           ))
