@@ -2,16 +2,18 @@
 
 import { useEffect, useState } from "react"
 import Link from "next/link"
-import { useRouter } from "next/navigation"
+import { usePathname, useRouter } from "next/navigation"
 import { LayoutDashboard, LogOut, Menu, TrainFront, X } from "lucide-react"
 
 import { UserAvatar } from "@/components/site/user-avatar"
 import { authClient } from "@/lib/auth-client"
+import { cn } from "@/lib/utils"
 import { isStaffRole } from "@/lib/users"
 
 const links = [
   { href: "/#search", label: "Find trains" },
   { href: "/#route-preview", label: "Your route" },
+  { href: "/questions", label: "Your questions" },
 ]
 
 const actionLinkClasses =
@@ -22,6 +24,7 @@ const signOutClasses =
 
 export function Navbar() {
   const router = useRouter()
+  const pathname = usePathname()
   const { data: session, isPending } = authClient.useSession()
   const [menuOpen, setMenuOpen] = useState(false)
   const [signingOut, setSigningOut] = useState(false)
@@ -91,15 +94,20 @@ export function Navbar() {
         </Link>
 
         <nav aria-label="Primary" className="hidden items-center gap-6 md:flex">
-          {links.map((link) => (
-            <Link
-              key={link.href}
-              href={link.href}
-              className={actionLinkClasses}
-            >
-              {link.label}
-            </Link>
-          ))}
+          {links.map((link) => {
+            const active = link.href === pathname
+
+            return (
+              <Link
+                key={link.href}
+                href={link.href}
+                aria-current={active ? "page" : undefined}
+                className={cn(actionLinkClasses, active && "text-lime")}
+              >
+                {link.label}
+              </Link>
+            )
+          })}
 
           {isPending ? (
             <span
@@ -178,16 +186,24 @@ export function Navbar() {
         hidden={!menuOpen}
         className="border-t border-white/10 bg-navy/95 px-5 pt-2 pb-5 backdrop-blur-xl md:hidden"
       >
-        {links.map((link) => (
-          <Link
-            key={link.href}
-            href={link.href}
-            onClick={() => setMenuOpen(false)}
-            className="block border-b border-white/10 py-3 text-sm font-medium text-white/80 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lime"
-          >
-            {link.label}
-          </Link>
-        ))}
+        {links.map((link) => {
+          const active = link.href === pathname
+
+          return (
+            <Link
+              key={link.href}
+              href={link.href}
+              aria-current={active ? "page" : undefined}
+              onClick={() => setMenuOpen(false)}
+              className={cn(
+                "block border-b border-white/10 py-3 text-sm font-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lime",
+                active ? "text-lime" : "text-white/80"
+              )}
+            >
+              {link.label}
+            </Link>
+          )
+        })}
 
         {isPending ? (
           <span
